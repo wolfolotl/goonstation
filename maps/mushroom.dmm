@@ -20662,7 +20662,7 @@
 /area/station/maintenance/northeast)
 "lPd" = (
 /obj/machinery/light/incandescent,
-/obj/reagent_dispensers/beerkeg,
+/obj/reagent_dispensers/keg/beer,
 /turf/simulated/floor/black,
 /area/station/bridge)
 "lPm" = (
@@ -30185,7 +30185,7 @@
 /obj/disposalpipe/segment/produce{
 	dir = 4
 	},
-/obj/reagent_dispensers/beerkeg,
+/obj/reagent_dispensers/keg/beer,
 /turf/simulated/floor/black,
 /area/station/crew_quarters/bar)
 "rTd" = (
@@ -39026,6 +39026,10 @@
 	},
 /turf/simulated/floor,
 /area/station/hallway/primary/central)
+"xMx" = (
+/obj/spawner/disk_rack_lrt,
+/turf/simulated/floor/purple/checker,
+/area/station/science/teleporter)
 "xMD" = (
 /obj/cable{
 	icon_state = "4-8"
@@ -92158,7 +92162,7 @@ eRv
 nWp
 hkm
 qlD
-hti
+xMx
 uCl
 uCl
 aaa

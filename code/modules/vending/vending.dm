@@ -211,7 +211,7 @@ ADMIN_INTERACT_PROCS(/obj/machinery/vending, proc/throw_item)
 		if (src.pay) // do we need to take their money
 			var/payed = FALSE
 			if (src.acceptcard && src.scan)
-				var/datum/db_record/account = FindBankAccountByName(src.scan.registered)
+				var/datum/db_record/account = global.data_core.get_bank_record(src.scan.registered)
 				if (account)
 					if (account["current_money"] >= R.product_cost)
 						account["current_money"] -= R.product_cost
@@ -242,7 +242,7 @@ ADMIN_INTERACT_PROCS(/obj/machinery/vending, proc/throw_item)
 		if (src.pay) // do we need to take their money
 			var/payed = FALSE
 			if (src.acceptcard && src.scan)
-				var/datum/db_record/account = FindBankAccountByName(src.scan.registered)
+				var/datum/db_record/account = global.data_core.get_bank_record(src.scan.registered)
 				if (account)
 					if (account["current_money"] >= to_throw.product_cost)
 						account["current_money"] -= to_throw.product_cost
@@ -424,12 +424,30 @@ ADMIN_INTERACT_PROCS(/obj/machinery/vending, proc/throw_item)
 /obj/machinery/vending/overload_act()
 	return !src.set_broken()
 
+/obj/machinery/vending/smash_act(atom/movable/smasher, show_message)
+	if (show_message)
+		smasher?.visible_message(SPAN_ALERT("[smasher] smashes \the [src]!"))
+	if (prob(50))
+		if (src.fall())
+			return TRUE
+		if (!src.set_broken())
+			return TRUE
+	else
+		if (!src.set_broken())
+			return TRUE
+		if (src.fall())
+			return TRUE
+	playsound(src.loc, 'sound/impact_sounds/Machinery_Break_1.ogg', 50, 1)
+	make_cleanable( /obj/decal/cleanable/machine_debris, src.loc)
+	qdel(src)
+	return TRUE
+
 /obj/machinery/vending/proc/scan_card(var/obj/item/card/id/card as obj, var/mob/user as mob)
 	if (!card || !user || !src.acceptcard)
 		return
 	boutput(user, SPAN_NOTICE("You swipe [card]."))
 	var/datum/db_record/account = null
-	account = FindBankAccountByName(card.registered)
+	account = global.data_core.get_bank_record(card.registered)
 	if (account)
 		var/enterpin = user.enter_pin("Enter PIN")
 		if (enterpin == card.pin)
@@ -612,7 +630,7 @@ ADMIN_INTERACT_PROCS(/obj/machinery/vending, proc/throw_item)
 		.["productList"] = list()
 
 /obj/machinery/vending/ui_data(mob/user)
-	var/bankaccount = FindBankAccountByName(src.scan?.registered)
+	var/bankaccount = global.data_core.get_bank_record(src.scan?.registered)
 	. = list(
 		"windowName" = src.name,
 		"wiresOpen" = src.panel_open ? TRUE : null,
@@ -630,7 +648,7 @@ ADMIN_INTERACT_PROCS(/obj/machinery/vending, proc/throw_item)
 		if(!P.owner && src.scan?.registered)
 			.["owner"] = src.scan.registered
 			P.owner = src.scan.registered
-			P.owneraccount = FindBankAccountByName(src.scan.registered)
+			P.owneraccount = global.data_core.get_bank_record(src.scan.registered)
 		else
 			.["owner"] = P.owner
 		.["playerBuilt"] = TRUE
@@ -691,7 +709,7 @@ ADMIN_INTERACT_PROCS(/obj/machinery/vending, proc/throw_item)
 				if(P.unlocked)
 					for (var/datum/data/vending_product/R in player_list)
 						if(ref(R) == params["target"])
-							R.product_cost = max(text2num(params["cost"]) || 0, 0)
+							R.product_cost = max(round(text2num_safe(params["cost"])) || 0, 0)
 							P.lastPlayerPrice = R.product_cost
 				update_static_data(usr)
 		if("rename")
@@ -724,8 +742,7 @@ ADMIN_INTERACT_PROCS(/obj/machinery/vending, proc/throw_item)
 				if (seconds_electrified)
 					if(src.shock(usr,100))
 						return
-				var/datum/db_record/account = null
-				account = FindBankAccountByName(src.scan?.registered)
+				var/datum/db_record/personnel/bank/account = global.data_core.get_bank_record(src.scan?.registered)
 				if ((!src.allowed(usr)) && (!src.emagged) && (src.wires & WIRE_SCANID))
 					boutput(usr, SPAN_ALERT("Access denied.")) //Unless emagged of course
 					FLICK(src.icon_deny,src)
@@ -798,10 +815,14 @@ ADMIN_INTERACT_PROCS(/obj/machinery/vending, proc/throw_item)
 					logTheThing(LOG_STATION, usr, "vended a logged product ([product.product_name]) from [src] at [log_loc(src)].")
 				if(player_list)
 					logTheThing(LOG_STATION, usr, "vended a player product ([product.product_name]) from [src] at [log_loc(src)].")
-				if(account && (account["name"] != usr.real_name))
-				    // reduce logging spam from clerical errors
-					if(!usr.traitHolder.hasTrait("clericalerror") || !ON_COOLDOWN(src, "buy_[usr.real_name]", 10 SECONDS))
-						logTheThing(LOG_STATION, usr, "vended a product ([product.product_name]) from [src] at [log_loc(src)] using bank account ([account["name"]]).")
+
+				if (account)
+					var/datum/db_record/personnel/general/general = global.data_core.get_general_record(id = account["id"])
+					var/account_name = general?["name"]
+					if (account_name && (account_name != usr.real_name))
+						// reduce logging spam from clerical errors
+						if(!usr.traitHolder.hasTrait("clericalerror") || !ON_COOLDOWN(src, "buy_[usr.real_name]", 10 SECONDS))
+							logTheThing(LOG_STATION, usr, "vended a product ([product.product_name]) from [src] at [log_loc(src)] using bank account ([account_name]).")
 		else
 			. = FALSE
 
@@ -845,139 +866,8 @@ ADMIN_INTERACT_PROCS(/obj/machinery/vending, proc/throw_item)
 		return
 
 	if ((usr.contents.Find(src) || (in_interact_range(src, usr) && istype(src.loc, /turf))))
-		var/isplayer = 0
 		src.add_dialog(usr)
 		src.add_fingerprint(usr)
-		if ((href_list["vend"]) && (src.vend_ready))
-
-			if ((!src.allowed(usr)) && (!src.emagged) && (src.wires & WIRE_SCANID)) //For SECURE VENDING MACHINES YEAH
-				boutput(usr, SPAN_ALERT("Access denied.")) //Unless emagged of course
-				FLICK(src.icon_deny,src)
-				return
-
-			var/datum/data/vending_product/R = locate(href_list["vend"]) in src.product_list
-			if (!R)
-				R = locate(href_list["vend"]) in src.player_list
-				isplayer = TRUE
-			if (!R || !istype(R))
-				return
-			else if(R.product_hidden && !src.extended_inventory)
-				return
-			var/product_path = R.product_path
-
-			if (istext(product_path))
-				product_path = text2path(product_path)
-
-			if (!product_path && !isplayer)
-				return
-
-			if (R.product_amount <= 0)
-				return
-
-			//Wire: Fix for href exploit allowing for vending of arbitrary items
-			if (!(R in src.product_list) && !(R in src.player_list))
-				trigger_anti_cheat(usr, "tried to href exploit [src] to spawn an invalid item.")
-				return
-
-			var/datum/db_record/account = null
-			if (src.pay)
-				if (src.acceptcard && src.scan)
-					account = FindBankAccountByName(src.scan.registered)
-					if (!account)
-						boutput(usr, SPAN_ALERT("No bank account associated with ID found."))
-						FLICK(src.icon_deny,src)
-						return
-					if (account["current_money"] < R.product_cost)
-						boutput(usr, SPAN_ALERT("Insufficient funds in account. To use machine credit, log out."))
-						FLICK(src.icon_deny,src)
-						return
-				else
-					if (src.credit < R.product_cost)
-						boutput(usr, SPAN_ALERT("Insufficient Credit."))
-						FLICK(src.icon_deny,src)
-						return
-
-			if (((src.last_reply + (src.vend_delay + 200)) <= world.time) && src.vend_reply)
-				SPAWN(0)
-					src.say(src.vend_reply)
-					src.last_reply = world.time
-
-			use_power(10)
-			if (src.icon_vend && !src.fallen) //Show the vending animation if needed
-				FLICK(src.icon_vend,src)
-
-			src.vend_ready = 0
-			src.prevend_effect()
-			if(!src.freestuff && !R.infinite) R.product_amount--
-
-			if (src.pay)
-				if (src.acceptcard && account)
-					account["current_money"] -= R.product_cost
-				else
-					src.credit -= R.product_cost
-				if (!isplayer)
-					wagesystem.budgets[BUDGET_CAT_DEPT_SUPPLY] += round(R.product_cost * profit) // cogwerks - maybe money shouldn't just vanish into the aether idk
-				else
-					//Players get 90% of profit from player vending machines QMs get 10%
-					var/obj/machinery/vending/player/T = src
-					T.owneraccount["current_money"] += round(R.product_cost * profit)
-					wagesystem.budgets[BUDGET_CAT_DEPT_SUPPLY] += round(R.product_cost * (1 - profit))
-				if(R.product_amount <= 0 && !isplayer == 0)
-					src.player_list -= R
-			//Gotta do this before the SPAWN
-			var/obj/item/playervended
-			if (player_list)
-				var/datum/data/vending_product/player_product/T = R
-				playervended = T.contents[1]
-				T.contents -= playervended
-
-			SPAWN(src.vend_delay)
-				src.vend_ready = 1
-
-				if (ispath(product_path))
-					var/atom/movable/vended = new product_path(src.get_output_location()) // changed from obj, because it could be a mob, THANKS VALUCHIMP
-					vended.layer = src.layer + 0.1 //So things stop spawning under the fukin thing
-					if(isitem(vended))
-						usr.put_in_hand_or_eject(vended) // try to eject it into the users hand, if we can
-					// else, just let it spawn where it is
-				else if (player_list)
-					playervended.layer = src.layer + 0.3 //To get over the CRT layer
-					usr.put_in_hand_or_eject(playervended)
-				else if (isicon(R.product_path))
-					var/icon/welp = icon(R.product_path)
-					if (welp.Width() > 32 || welp.Height() > 32)
-						welp.Scale(32, 32)
-						R.product_path = welp // if scaling is required reset the product_path so it only happens the first time
-					var/obj/dummy = new /obj/item(src.get_output_location())
-					dummy.name = R.product_name
-					dummy.desc = "?!"
-					dummy.icon = welp
-				else if (isfile(R.product_path))
-					var/S = sound(R.product_path)
-					if (S)
-						playsound(src.loc, S, 50, 0)
-				src.postvend_effect()
-
-				SEND_SIGNAL(src,COMSIG_MECHCOMP_TRANSMIT_SIGNAL, "productDispensed=[R.product_name]")
-				src.scan = null
-
-			if(R.logged_on_vend)
-				logTheThing(LOG_STATION, usr, "vended a logged product ([R.product_name]) from [src] at [log_loc(src)].")
-			if(player_list)
-				logTheThing(LOG_STATION, usr, "vended a player product ([R.product_name]) from [src] at [log_loc(src)].")
-		if (href_list["logout"])
-			src.scan = null
-
-		if (href_list["return_credits"])
-			SPAWN(src.vend_delay)
-				if (src.credit > 0)
-					var/obj/item/currency/spacecash/returned = new /obj/item/currency/spacecash
-					returned.setup(src.get_output_location(), src.credit)
-
-					usr.put_in_hand_or_eject(returned) // try to eject it into the users hand, if we can
-					src.credit = 0
-					boutput(usr, SPAN_NOTICE("You receive [returned]."))
-
 		if ((href_list["cutwire"]) && (src.panel_open))
 			var/twire = text2num_safe(href_list["cutwire"])
 			if (!usr.find_tool_in_hand(TOOL_SNIPPING))
@@ -1064,7 +954,7 @@ ADMIN_INTERACT_PROCS(/obj/machinery/vending, proc/throw_item)
 
 /obj/machinery/vending/proc/fall(mob/living/carbon/victim)
 	if (!can_fall || fallen)
-		return
+		return FALSE
 	fallen = TRUE
 	var/turf/vicTurf = get_turf(victim)
 	src.icon_state = "[initial(icon_state)]-fallen"
@@ -1088,7 +978,7 @@ ADMIN_INTERACT_PROCS(/obj/machinery/vending, proc/throw_item)
 	src.anchored = UNANCHORED
 	src.provides_grip = FALSE
 	vicTurf?.grip_atom_count -= 1
-	return
+	return TRUE
 
 /obj/machinery/vending/set_broken()
 	. = ..()
@@ -3209,6 +3099,9 @@ TYPEINFO(/obj/machinery/vending/janitor)
 		product_list += new/datum/data/vending_product(/obj/item/instrument/whistle/janitor, 4)
 
 		product_list += new/datum/data/vending_product(/obj/item/sponge/cheese, 2, hidden=1)
+		product_list += new/datum/data/vending_product(/obj/item/clothing/head/mario/waluigi, 2, hidden=1)
+		product_list += new/datum/data/vending_product(/obj/item/clothing/under/gimmick/mario/waluigi, 2, hidden=1)
+		product_list += new/datum/data/vending_product(/obj/item/clothing/under/baseball/janitor, 5, hidden=1)
 
 /obj/machinery/vending/air_vendor
 	name = "Oxygen Vending Machine"
@@ -3301,7 +3194,7 @@ TYPEINFO(/obj/machinery/vending/janitor)
 		. = list()
 		.["cash"] = src.credit
 
-		var/datum/db_record/account = FindBankAccountByName(src.scan?.registered)
+		var/datum/db_record/account = global.data_core.get_bank_record(src.scan?.registered)
 		.["cardname"] = src.scan
 		.["bankMoney"] = account ? account["current_money"] : null
 
@@ -3343,7 +3236,7 @@ TYPEINFO(/obj/machinery/vending/janitor)
 						src.credit -= cost
 						src.fill()
 					else if(src.scan)
-						var/datum/db_record/account = FindBankAccountByName(src.scan.registered)
+						var/datum/db_record/account = global.data_core.get_bank_record(src.scan.registered)
 						if (account && account["current_money"] >= cost)
 							account["current_money"] -= cost
 							src.fill()
