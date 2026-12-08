@@ -179,6 +179,24 @@ ABSTRACT_TYPE(/datum/recipe/burger)
 	output = /obj/item/reagent_containers/food/snacks/burger/monsterburger
 	recipe_instructions = list(/datum/recipe_instructions/cooking/oven/burger)
 
+ABSTRACT_TYPE(/datum/recipe/cateringpan)
+/datum/recipe/cateringpan
+	category = "Catering Pan"
+
+	get_output(var/list/input_list, var/list/output_list)
+		var/obj/item/cateringpan/persistentpan = locate(obj/item/cateringpan) in input_list
+		var/obj/item/cateringpan/passedpan = locate(obj/item/cateringpan) in output_list
+		persistentpan.yuckiness = passedpan.yuckiness
+		return ..()
+		// all catering pan recipes return a catering pan With Stuff In It. this should pass the yuckiness along between pans I hope?
+
+/datum/recipe/cateringpan/debug
+	ingredients = list(\
+	/obj/item/cateringpan = 1,
+	/obj/item/reagent_containers/food/snacks/ingredient/oatmeal = 1)
+	output = /obj/item/cateringpan/debug
+	recipe_instructions = list(/datum/recipe_instructions/cooking/oven/cateringpan/debug)
+
 /datum/recipe/swede_mball
 	ingredients = list(\
 	/obj/item/reagent_containers/food/snacks/meatball = 2,

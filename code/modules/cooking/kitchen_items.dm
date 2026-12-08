@@ -717,6 +717,12 @@ TRAYS
 			boutput(user, SPAN_ALERT("There's no more space on \the [src]!"))
 			return
 			                                    // anything that isn't a plate may as well hold anything that fits the "plate"
+		if (!food.edible && !. && istype(food, /obj/item/cateringspoon)) // catering scoop handling
+			if (!food.current_dish)
+				boutput(user, "There's nothing in the [food] to serve on \the [src]!")
+				return
+			else
+				. = TRUE
 		if (!food.edible && !. && src.is_plate) // plates aren't edible, so we check if we're adding a valid plate as well (. is TRUE if so)
 			boutput(user, SPAN_ALERT("That's not food, it doesn't belong on \the [src]!"))
 			return
@@ -729,22 +735,41 @@ TRAYS
 
 		. = TRUE // If we got this far it's a valid plate content
 
-		src.place_on(food, user, click_params) // this handles pixel positioning
-		food.set_loc(src)
+		if (istype(food, /obj/item/cateringspoon))  // catering spoon handling, spawns the food on the plate. mostly copy-pasted from the original
+			var/obj/item/reagent_containers/food/snacks/scoopSpawn = new /obj/item/reagent_containers/food/snacks/cateringscoop/[food.current_dish]
+			scoopSpawn.quality = (food.quality - food.yuckiness)
 
-		if (istype(food, /obj/item/plate/))
-			src.plate_stacked = TRUE
+			src.place_on(scoopSpawn, user, click_params)
+			scoopSpawn.set_loc(src)
+			src.food_inside += scoopSpawn
+			src.space_left -= scoopSpawn.w_class
+			src.vis_contents += scoopSpawn
+			scoopSpawn.appearance_flags |= RESET_COLOR | RESET_ALPHA | RESET_TRANSFORM
+			scoopSpawn.vis_flags |= VIS_INHERIT_PLANE | VIS_INHERIT_LAYER
+			scoopSpawn.event_handler_flags |= NO_MOUSEDROP_QOL
+			RegisterSignal(scoopSpawn, COMSIG_ATOM_MOUSEDROP, PROC_REF(indirect_pickup))
+			RegisterSignal(scoopSpawn, COMSIG_ATTACKHAND, PROC_REF(remove_contents))
+			src.UpdateIcon()
+			food.current_dish = null // remove scoop from spoon
+			food.update_spoon()
+			boutput(user, "You scoop a portion of [food.dish_name] [src.is_plate ? "on" : "in"] \the [src].")
 		else
-			src.food_inside += food
-			src.space_left -= food.w_class
-		src.vis_contents += food
-		food.appearance_flags |= RESET_COLOR | RESET_ALPHA | RESET_TRANSFORM
-		food.vis_flags |= VIS_INHERIT_PLANE | VIS_INHERIT_LAYER
-		food.event_handler_flags |= NO_MOUSEDROP_QOL
-		RegisterSignal(food, COMSIG_ATOM_MOUSEDROP, PROC_REF(indirect_pickup))
-		RegisterSignal(food, COMSIG_ATTACKHAND, PROC_REF(remove_contents))
-		src.UpdateIcon()
-		boutput(user, "You put [food] [src.is_plate ? "on" : "in"] \the [src].")
+			src.place_on(food, user, click_params) // this handles pixel positioning
+			food.set_loc(src)
+
+			if (istype(food, /obj/item/plate/))
+				src.plate_stacked = TRUE
+			else
+				src.food_inside += food
+				src.space_left -= food.w_class
+			src.vis_contents += food
+			food.appearance_flags |= RESET_COLOR | RESET_ALPHA | RESET_TRANSFORM
+			food.vis_flags |= VIS_INHERIT_PLANE | VIS_INHERIT_LAYER
+			food.event_handler_flags |= NO_MOUSEDROP_QOL
+			RegisterSignal(food, COMSIG_ATOM_MOUSEDROP, PROC_REF(indirect_pickup))
+			RegisterSignal(food, COMSIG_ATTACKHAND, PROC_REF(remove_contents))
+			src.UpdateIcon()
+			boutput(user, "You put [food] [src.is_plate ? "on" : "in"] \the [src].")
 
 	/// Removes a piece of food from the plate.
 	proc/remove_contents(obj/item/food)

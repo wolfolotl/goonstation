@@ -354,6 +354,34 @@
 		owner.visible_message(SPAN_NOTICE("[owner] successfully repairs [repairing]!"))
 		repairing.adjustHealth(repairing.health_max)
 
+/datum/action/bar/icon/dishwashing //currently only for the catering pan. but I'd like to float the idea of wider dishwashing mechanics one day...
+	interrupt_flags = INTERRUPT_MOVE | INTERRUPT_ACT | INTERRUPT_STUNNED | INTERRUPT_ACTION
+	duration = 5
+	icon = 'icons/ui/actions.dmi'
+	icon_state = "working"
+
+	var/obj/item/washee
+
+	New(var/obj/item/W, var/yuckiness)
+		..()
+		washee = W
+		duration = (yuckiness * 2)
+
+	onUpdate()
+		..()
+		if(BOUNDS_DIST(owner, washee)> 0 || washee == null || owner == null)
+			interrupt(INTERRUPT_ALWAYS)
+			return
+
+	onStart()
+		..()
+		owner.visible_message(SPAN_NOTICE("[owner] begins washing [washee]."))
+
+	onEnd()
+		..()
+		owner.visible_message(SPAN_NOTICE("[owner] finishes washing [washee]."))
+		washee.clean_pan()
+
 /datum/action/bar/private //This subclass is only visible to the owner of the action
 	border_icon_state = "border-private"
 	onStart()
