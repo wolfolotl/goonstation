@@ -754,7 +754,7 @@ TRAYS
 			src.UpdateIcon()
 			S.current_dish = null // remove scoop from spoon
 			S.update_spoon()
-			boutput(user, "You scoop a portion of [S.dish_name] [src.is_plate ? "on" : "in"] \the [src].")
+			boutput(user, "You [pick("slop", "slosh", "mush", "dump", "pour", "spoon", "ladle", "splat", "dish", "empty")] a portion of [S.dish_name] [src.is_plate ? "on" : "in"] \the [src].")
 		else
 			src.place_on(food, user, click_params) // this handles pixel positioning
 			food.set_loc(src)
