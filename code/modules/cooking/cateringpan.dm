@@ -14,7 +14,7 @@
 	var/dish_name = null // handles strings where current_dish can't
 	var/servings = 0 // max is 8, minimum is 0. shouldn't be going below 0
 	var/yuckiness = 0 // for washing mechanics. low capped at 0, unsavlageable at 5. lower = less yucky
-	quality = 0 // set when cooking I hope
+	var/food_quality = 0 // set when cooking I hope
 
 	proc/update_pan()
 		if (!src.current_dish)
@@ -60,13 +60,13 @@
 			var/obj/item/cateringspoon/S = W
 			if (!src.current_dish)
 				boutput(user,SPAN_ALERT("<b>The [src] is empty!"))
-			else if (W.current_dish)
-				boutput(user,SPAN_ALERT("<b>There's already a scoop of [W.dish_name] in the [W]!"))
+			else if (S.current_dish)
+				boutput(user,SPAN_ALERT("<b>There's already a scoop of [S.dish_name] in the [S]!"))
 			else
-				W.current_dish = src.current_dish
-				W.dish_name = src.dish_name
-				W.yuckiness = src.yuckiness
-				W.quality = src.quality
+				S.current_dish = src.current_dish
+				S.dish_name = src.dish_name
+				S.yuckiness = src.yuckiness
+				S.food_quality = src.food_quality
 				src.servings--
 				if (!src.servings)
 					src.current_dish = null
@@ -74,6 +74,11 @@
 				update_pan()
 			return
 		..()
+
+// pan subtypes. each new dish will take one
+	debug
+		current_dish = "debug"
+		dish_name = "debug"
 
 /obj/item/cateringspoon // kind of extraneous to have both this and the soup ladle but I'm scared of fucking up preexisting soup code
 	name = "serving spoon"
@@ -84,14 +89,14 @@
 	var/current_dish = null // what are we scooping out?
 	var/dish_name = null
 	var/yuckiness = 0 // carries the yuckiness from the pan and uses it to make food worse if you don't wash that thing
-	var/quality = 0
+	var/food_quality = 0
 
 	proc/update_spoon()
 		if (!src.current_dish)
 			src.current_dish_image = null
 			src.dish_name = null
 			src.yuckiness = 0
-			src.quality = 0
+			src.food_quality = 0
 		else
 			src.current_dish_image.icon_state = src.current_dish
 

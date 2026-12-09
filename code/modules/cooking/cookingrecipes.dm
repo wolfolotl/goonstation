@@ -184,8 +184,8 @@ ABSTRACT_TYPE(/datum/recipe/cateringpan)
 	category = "Catering Pan"
 
 	get_output(var/list/input_list, var/list/output_list)
-		var/obj/item/cateringpan/persistentpan = locate(obj/item/cateringpan) in input_list
-		var/obj/item/cateringpan/passedpan = locate(obj/item/cateringpan) in output_list
+		var/obj/item/cateringpan/persistentpan = locate(/obj/item/cateringpan) in input_list
+		var/obj/item/cateringpan/passedpan = locate(/obj/item/cateringpan) in output_list
 		persistentpan.yuckiness = passedpan.yuckiness
 		return ..()
 		// all catering pan recipes return a catering pan With Stuff In It. this should pass the yuckiness along between pans I hope?

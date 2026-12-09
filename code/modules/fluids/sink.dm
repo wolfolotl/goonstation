@@ -46,12 +46,13 @@ TYPEINFO(/obj/machinery/sink)
 			boutput(user, SPAN_NOTICE("You wet [W]."))
 			playsound(src.loc, 'sound/impact_sounds/Liquid_Slosh_1.ogg', 25, 1)
 	else if (istype(W, /obj/item/cateringpan))
-		if (W.yuckiness <= 0)
-			boutput(user, SPAN_NOTICE("[W] is already perfectly clean!"))
-		else if (W.yuckiness >= 5)
-			boutput(user, SPAN_ALERT("Ugh, [W] is just too filthy! No amount of scrubbing will get it clean again!"))
+		var/obj/item/cateringpan/P = W
+		if (P.yuckiness <= 0)
+			boutput(user, SPAN_NOTICE("[P] is already perfectly clean!"))
+		else if (P.yuckiness >= 5)
+			boutput(user, SPAN_ALERT("Ugh, [P] is just too filthy! No amount of scrubbing will get it clean again!"))
 		else
-			actions.start(new/datum/action/bar/icon/dishwashing(W, W.yuckiness), user)
+			actions.start(new/datum/action/bar/icon/dishwashing(P, P.yuckiness), user)
 	else if (istype(W, /obj/item/grab))
 		var/obj/item/grab/GRAB = W
 		if (ismob(GRAB.affecting))

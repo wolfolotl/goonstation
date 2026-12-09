@@ -695,11 +695,11 @@ TYPEINFO(/obj/submachine/chef_oven)
 		if (istype(item, /atom/movable))
 			item:set_loc(get_turf(src))
 		if (istype(item, /obj/item/cateringpan)) // nasty to just duplicate the normal quality code for these but I'm scared to just inject it into the default
-			var/obj/item/cateringpan = item
+			var/obj/item/cateringpan/F = item
 			if (bonus == 1)
-				F.quality = 5
+				F.food_quality = 5
 			else
-				F.quality = clamp(5 - abs(recipebonus - cook_amt), 0, 5)
+				F.food_quality = clamp(5 - abs(recipebonus - cook_amt), 0, 5)
 			return
 		if (!istype(item, /obj/item/reagent_containers/food/snacks))
 			return

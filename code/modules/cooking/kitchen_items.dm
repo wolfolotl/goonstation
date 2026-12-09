@@ -718,7 +718,8 @@ TRAYS
 			return
 			                                    // anything that isn't a plate may as well hold anything that fits the "plate"
 		if (!food.edible && !. && istype(food, /obj/item/cateringspoon)) // catering scoop handling
-			if (!food.current_dish)
+			var/obj/item/cateringspoon/S = food
+			if (!S.current_dish)
 				boutput(user, "There's nothing in the [food] to serve on \the [src]!")
 				return
 			else
@@ -736,8 +737,9 @@ TRAYS
 		. = TRUE // If we got this far it's a valid plate content
 
 		if (istype(food, /obj/item/cateringspoon))  // catering spoon handling, spawns the food on the plate. mostly copy-pasted from the original
-			var/obj/item/reagent_containers/food/snacks/scoopSpawn = new /obj/item/reagent_containers/food/snacks/cateringscoop/[food.current_dish]
-			scoopSpawn.quality = (food.quality - food.yuckiness)
+			var/obj/item/cateringspoon/S = food
+			var/obj/item/reagent_containers/food/snacks/scoopSpawn = new /obj/item/reagent_containers/food/snacks/cateringscoop/[S.current_dish]
+			scoopSpawn.quality = (S.food_quality - S.yuckiness)
 
 			src.place_on(scoopSpawn, user, click_params)
 			scoopSpawn.set_loc(src)
@@ -750,9 +752,9 @@ TRAYS
 			RegisterSignal(scoopSpawn, COMSIG_ATOM_MOUSEDROP, PROC_REF(indirect_pickup))
 			RegisterSignal(scoopSpawn, COMSIG_ATTACKHAND, PROC_REF(remove_contents))
 			src.UpdateIcon()
-			food.current_dish = null // remove scoop from spoon
-			food.update_spoon()
-			boutput(user, "You scoop a portion of [food.dish_name] [src.is_plate ? "on" : "in"] \the [src].")
+			S.current_dish = null // remove scoop from spoon
+			S.update_spoon()
+			boutput(user, "You scoop a portion of [S.dish_name] [src.is_plate ? "on" : "in"] \the [src].")
 		else
 			src.place_on(food, user, click_params) // this handles pixel positioning
 			food.set_loc(src)

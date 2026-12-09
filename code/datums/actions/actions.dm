@@ -360,7 +360,7 @@
 	icon = 'icons/ui/actions.dmi'
 	icon_state = "working"
 
-	var/obj/item/washee
+	var/obj/item/cateringpan/washee
 
 	New(var/obj/item/W, var/yuckiness)
 		..()
