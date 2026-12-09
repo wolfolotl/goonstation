@@ -14,14 +14,14 @@
 	var/dish_name = null // handles strings where current_dish can't
 	var/servings = 0 // max is 8, minimum is 0. shouldn't be going below 0
 	var/yuckiness = 0 // for washing mechanics. low capped at 0, unsavlageable at 5. lower = less yucky
-	var/quality = 0 // set when cooking I hope
+	quality = 0 // set when cooking I hope
 
 	proc/update_pan()
 		if (!src.current_dish)
 			src.dish_image = null
 			src.dish_name = null
 			return
-		if (src.servings = 8)
+		if (src.servings == 8)
 			src.dish_image.icon_state = "[src.current_dish]-full"
 		else if (src.servings >= 6)
 			src.dish_image.icon_state = "[src.current_dish]-most"
@@ -116,7 +116,7 @@
 /obj/item/reagent_containers/food/snacks/cateringscoop
 	name = "base scoop"
 	desc = "If you're reading this, file a bug report immediately."
-	icon = 'icons/obj/foodndring/food_cateringpan.dmi'
+	icon = 'icons/obj/foodndrink/food_cateringpan.dmi'
 	icon_state = "scoop-debug"
 	initial_volume = 30
 	bites_left = 3
