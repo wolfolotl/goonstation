@@ -740,7 +740,11 @@ TYPEINFO(/obj/submachine/chef_oven)
 		if (W.cant_drop) //For borg held items
 			boutput(user, SPAN_ALERT("You can't put that in [src] when it's attached to you!"))
 			return
-		if(W.w_class > W_CLASS_BULKY)
+		if(istype(W, /obj/item/cateringpan))
+			if (locate(/obj/item/cateringpan) in src.contents)
+				boutput(user, SPAN_ALERT("There's already a big pan inside, no way [src] can fit another!"))
+				return
+		if(W.w_class > W_CLASS_BULKY && !istype(W, /obj/item/cateringpan))
 			boutput(user, SPAN_ALERT("[W] is far too large and unwieldly to fit in [src]!"))
 			return
 		if (src.working)

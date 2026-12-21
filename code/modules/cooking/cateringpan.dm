@@ -23,6 +23,7 @@
 			return
 		if (src.servings == 8)
 			src.dish_image.icon_state = "[src.current_dish]-full"
+			src.UpdateOverlays(src.dish_image, "[src.current_dish]-full")
 		else if (src.servings >= 6)
 			src.dish_image.icon_state = "[src.current_dish]-most"
 		else if (src.servings >= 3)
@@ -79,6 +80,7 @@
 	debug
 		current_dish = "debug"
 		dish_name = "debug"
+		servings = 8
 
 /obj/item/cateringspoon // kind of extraneous to have both this and the soup ladle but I'm scared of fucking up preexisting soup code
 	name = "serving spoon"
