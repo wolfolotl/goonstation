@@ -343,6 +343,7 @@ TYPEINFO(/obj/submachine/chef_oven)
 			src.recipes = list()
 
 		if (!src.recipes.len)
+			src.recipes += new /datum/recipe/cateringpan/debug(src)
 			src.recipes += new /datum/recipe/haggass(src)
 			src.recipes += new /datum/recipe/haggis(src)
 			src.recipes += new /datum/recipe/scotch_egg(src)

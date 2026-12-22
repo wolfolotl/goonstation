@@ -9,27 +9,33 @@
 	two_handed = 1
 	flags = TABLEPASS
 	w_class = W_CLASS_HUGE
-	var/image/dish_image = null // for showing what's inside
-	var/current_dish = null // for knowing what we're serving. handles overlays also
+	var/current_dish = null // for knowing what we're serving. important for overlays
 	var/dish_name = null // handles strings where current_dish can't
 	var/servings = 0 // max is 8, minimum is 0. shouldn't be going below 0
 	var/yuckiness = 0 // for washing mechanics. low capped at 0, unsavlageable at 5. lower = less yucky
 	var/food_quality = 0 // set when cooking I hope
+	var/image/dish = 'icons/obj/foodndrink/food_cateringpan_48x32.dmi'
+
+	New()
+		. = ..()
+		if (!dish)
+			dish = src.icon
+		src.update_pan()
 
 	proc/update_pan()
-		if (!src.current_dish)
-			src.dish_image = null
+		if (!src.current_dish) // no current dish means no overlay regardless of servings... though no current dish should mean no servings either
 			src.dish_name = null
+			ClearSpecificOverlays("dish")
 			return
-		if (src.servings == 8)
-			src.dish_image.icon_state = "[src.current_dish]-full"
-			src.UpdateOverlays(src.dish_image, "[src.current_dish]-full")
+		else if (src.servings == 8)
+			SafeGetOverlayImage("dish", src.icon, "[src.current_dish]-full")
 		else if (src.servings >= 6)
-			src.dish_image.icon_state = "[src.current_dish]-most"
+			SafeGetOverlayImage("dish", src.icon, "[src.current_dish]-most")
 		else if (src.servings >= 3)
-			src.dish_image.icon_state = "[src.current_dish]-half"
+			SafeGetOverlayImage("dish", src.icon, "[src.current_dish]-half")
 		else
-			src.dish_image.icon_state = "[src.current_dish]-few"
+			SafeGetOverlayImage("dish", src.icon, "[src.current_dish]-few")
+		UpdateOverlays(dish, "dish")
 		return
 
 	proc/clean_pan()
@@ -48,19 +54,19 @@
 			. += "It's full of [src.dish_name]. There's [src.servings] portion left."
 
 		if (src.yuckiness >= 5)
-			. += "The pan itself looks utterly revolting. No amount of washing could salvage this."
+			. += " The pan itself looks utterly revolting. No amount of washing could salvage this."
 		else if (src.yuckiness >= 3)
-			. += "The pan itself looks really filthy. It would take some deep cleaning to restore it."
+			. += " The pan itself looks really filthy. It would take some deep cleaning to restore it."
 		else if (src.yuckiness >= 2)
-			. += "The pan itself is kind of grody. It could use a proper scrub."
+			. += " The pan itself is kind of grody. It could use a proper scrub."
 		else if (src.yuckiness >= 1)
-			. += "The pan itself is a little greasy. It might need a rinse."
+			. += " The pan itself is a little greasy. It might need a rinse."
 
 	attackby(obj/item/W, mob/user)
 		if (istype(W,/obj/item/cateringspoon))
 			var/obj/item/cateringspoon/S = W
 			if (!src.current_dish)
-				boutput(user,SPAN_ALERT("<b>The [src] is empty!"))
+				boutput(user,SPAN_ALERT("<b>[src] is empty!"))
 			else if (S.current_dish)
 				boutput(user,SPAN_ALERT("<b>There's already a scoop of [S.dish_name] in the [S]!"))
 			else
@@ -73,6 +79,7 @@
 					src.current_dish = null
 					src.yuckiness++
 				update_pan()
+				S.update_spoon()
 			return
 		..()
 
@@ -87,20 +94,21 @@
 	desc = "Used for scooping out portions from a catering pan."
 	icon = 'icons/obj/foodndrink/food_cateringpan.dmi'
 	icon_state = "spoon"
-	var/image/current_dish_image = null
 	var/current_dish = null // what are we scooping out?
 	var/dish_name = null
 	var/yuckiness = 0 // carries the yuckiness from the pan and uses it to make food worse if you don't wash that thing
 	var/food_quality = 0
+	var/image/dish = 'icons/obj/foodndrink/food_cateringpan.dmi'
 
 	proc/update_spoon()
 		if (!src.current_dish)
-			src.current_dish_image = null
 			src.dish_name = null
 			src.yuckiness = 0
 			src.food_quality = 0
+			ClearSpecificOverlays("dish")
 		else
-			src.current_dish_image.icon_state = src.current_dish
+			SafeGetOverlayImage("dish", src.icon, "[src.current_dish]")
+			UpdateOverlays(dish, "dish")
 
 	/* proc/create_scoop()  // first attempt at scoopin' code, unfinished
 		var/obj/item/reagent_containers/food/snacks/cateringscoop/[src.current_dish]/S = new
